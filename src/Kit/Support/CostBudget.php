@@ -25,6 +25,14 @@ use Inventoros\Plugins\Amazon\Kit\Kit;
  */
 final class CostBudget
 {
+    /**
+     * The slowest refill rate the bucket accounts for (points per second).
+     * Low enough for usage plans of one request per minute or slower (SP-API
+     * getOrders refills 0.0167 per second): a higher floor would wake a job
+     * long before a token exists and waste its throttle retries.
+     */
+    public const MIN_RATE = 0.0001;
+
     public function __construct(
         private readonly string $bucket,
         private readonly float $maximum = 1000.0,
@@ -45,7 +53,7 @@ final class CostBudget
         $available = $this->availableNow($state);
 
         if ($available < $cost) {
-            $wait = (int) ceil(($cost - $available) / max(0.1, $state['restore']));
+            $wait = (int) ceil(($cost - $available) / max(self::MIN_RATE, $state['restore']));
 
             throw new RateLimited('Request cost budget is empty; waiting for it to refill.', max(1, $wait));
         }
@@ -71,7 +79,7 @@ final class CostBudget
         $state = $this->state();
         $available = $this->availableNow($state);
 
-        return $available >= $cost ? 0 : (int) ceil(($cost - $available) / max(0.1, $state['restore']));
+        return $available >= $cost ? 0 : (int) ceil(($cost - $available) / max(self::MIN_RATE, $state['restore']));
     }
 
     public function available(): float
@@ -92,7 +100,7 @@ final class CostBudget
         $state = Cache::get($this->bucket);
 
         if (! is_array($state) || ! isset($state['available'], $state['max'], $state['restore'], $state['at'])) {
-            return ['available' => $this->maximum, 'max' => $this->maximum, 'restore' => $this->restoreRate, 'at' => microtime(true)];
+            return ['available' => $this->maximum, 'max' => $this->maximum, 'restore' => $this->restoreRate, 'at' => self::clock()];
         }
 
         return $state;
@@ -103,9 +111,18 @@ final class CostBudget
      */
     private function availableNow(array $state): float
     {
-        $elapsed = max(0.0, microtime(true) - (float) $state['at']);
+        $elapsed = max(0.0, self::clock() - (float) $state['at']);
 
         return min((float) $state['max'], (float) $state['available'] + $elapsed * (float) $state['restore']);
+    }
+
+    /**
+     * Seconds since the epoch, from the application clock (so tests can
+     * travel in time) with microsecond precision.
+     */
+    private static function clock(): float
+    {
+        return (float) now()->format('U.u');
     }
 
     private function put(float $available, float $maximum, float $restore): void
@@ -114,7 +131,7 @@ final class CostBudget
             'available' => max(0.0, $available),
             'max' => $maximum,
             'restore' => $restore,
-            'at' => microtime(true),
+            'at' => self::clock(),
         ], now()->addHour());
     }
 }
