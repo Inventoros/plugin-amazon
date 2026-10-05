@@ -1,0 +1,75 @@
+{
+    "payload": {
+        "Orders": [
+            {
+                "AmazonOrderId": "113-1000001-1000001",
+                "SellerOrderId": "113-1000001-1000001",
+                "PurchaseDate": "2026-10-01T14:02:11Z",
+                "LastUpdateDate": "2026-10-01T15:10:42Z",
+                "OrderStatus": "Unshipped",
+                "FulfillmentChannel": "MFN",
+                "SalesChannel": "Amazon.com",
+                "ShipServiceLevel": "Std US D2D Dom",
+                "OrderTotal": { "CurrencyCode": "USD", "Amount": "22.00" },
+                "NumberOfItemsShipped": 0,
+                "NumberOfItemsUnshipped": 3,
+                "PaymentMethod": "Other",
+                "PaymentMethodDetails": ["Standard"],
+                "MarketplaceId": "ATVPDKIKX0DER",
+                "ShipmentServiceLevelCategory": "Standard",
+                "OrderType": "StandardOrder",
+                "EarliestShipDate": "2026-10-02T07:00:00Z",
+                "LatestShipDate": "2026-10-03T06:59:59Z",
+                "IsBusinessOrder": false,
+                "IsPrime": false,
+                "IsPremiumOrder": false,
+                "IsGlobalExpressEnabled": false,
+                "IsReplacementOrder": "false",
+                "IsSoldByAB": false,
+                "IsISPU": false,
+                "IsAccessPointOrder": false,
+                "HasRegulatedItems": false,
+                "ShippingAddress": {
+                    "StateOrRegion": "WA",
+                    "PostalCode": "98101-1234",
+                    "City": "SEATTLE",
+                    "CountryCode": "US"
+                },
+                "BuyerInfo": {}
+            },
+            {
+                "AmazonOrderId": "113-1000002-1000002",
+                "PurchaseDate": "2026-10-01T16:20:00Z",
+                "LastUpdateDate": "2026-10-01T16:20:31Z",
+                "OrderStatus": "Pending",
+                "FulfillmentChannel": "MFN",
+                "SalesChannel": "Amazon.com",
+                "OrderTotal": { "CurrencyCode": "USD", "Amount": "15.00" },
+                "NumberOfItemsShipped": 0,
+                "NumberOfItemsUnshipped": 1,
+                "MarketplaceId": "ATVPDKIKX0DER",
+                "OrderType": "StandardOrder",
+                "IsBusinessOrder": false,
+                "IsPrime": true,
+                "BuyerInfo": {}
+            },
+            {
+                "AmazonOrderId": "113-1000003-1000003",
+                "PurchaseDate": "2026-10-01T17:00:00Z",
+                "LastUpdateDate": "2026-10-01T17:45:00Z",
+                "OrderStatus": "Canceled",
+                "FulfillmentChannel": "MFN",
+                "SalesChannel": "Amazon.com",
+                "NumberOfItemsShipped": 0,
+                "NumberOfItemsUnshipped": 0,
+                "MarketplaceId": "ATVPDKIKX0DER",
+                "OrderType": "StandardOrder",
+                "IsBusinessOrder": false,
+                "IsPrime": false,
+                "BuyerInfo": {}
+            }
+        ],
+        "NextToken": "2YgYW55IGNhcm5hbCBwbGVhc3VyZS4=",
+        "LastUpdatedBefore": "2026-10-02T00:00:00Z"
+    }
+}

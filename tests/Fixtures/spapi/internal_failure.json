@@ -1,0 +1,9 @@
+{
+    "errors": [
+        {
+            "code": "InternalFailure",
+            "message": "We encountered an internal error. Please try again.",
+            "details": ""
+        }
+    ]
+}

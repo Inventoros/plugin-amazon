@@ -1,0 +1,25 @@
+{
+    "payload": {
+        "AmazonOrderId": "113-1000001-1000001",
+        "PurchaseDate": "2026-10-01T14:02:11Z",
+        "LastUpdateDate": "2026-10-01T15:10:42Z",
+        "OrderStatus": "Unshipped",
+        "FulfillmentChannel": "MFN",
+        "MarketplaceId": "ATVPDKIKX0DER",
+        "OrderTotal": { "CurrencyCode": "USD", "Amount": "22.00" },
+        "ShippingAddress": {
+            "Name": "Jordan Rivers",
+            "AddressLine1": "410 Terry Ave N",
+            "AddressLine2": "Suite 200",
+            "City": "Seattle",
+            "StateOrRegion": "WA",
+            "PostalCode": "98109",
+            "CountryCode": "US",
+            "Phone": "+1 206-555-0100"
+        },
+        "BuyerInfo": {
+            "BuyerEmail": "0x9fixturebuyer@marketplace.amazon.com",
+            "BuyerName": "Jordan Rivers"
+        }
+    }
+}

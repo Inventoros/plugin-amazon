@@ -1,0 +1,18 @@
+{
+    "sku": "TEE-S",
+    "status": "INVALID",
+    "submissionId": "0b2dfae4-75de-11ea-bc55-0242ac130003",
+    "issues": [
+        {
+            "code": "90220",
+            "message": "'fulfillment_availability' is required but not supplied.",
+            "severity": "ERROR",
+            "attributeNames": ["fulfillment_availability"]
+        },
+        {
+            "code": "18027",
+            "message": "The listing is waiting for review.",
+            "severity": "WARNING"
+        }
+    ]
+}

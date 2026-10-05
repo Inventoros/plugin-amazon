@@ -1,0 +1,76 @@
+{
+    "numberOfResults": 6,
+    "pagination": {
+        "nextToken": "xsdflkj324lkjsdlkj3423klkjsdfkljlk2j34klj2l3k4jlksdjl234"
+    },
+    "items": [
+        {
+            "sku": "BOLT-1",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXBOLT1",
+                    "productType": "HARDWARE",
+                    "conditionType": "new_new",
+                    "status": ["BUYABLE", "DISCOVERABLE"],
+                    "itemName": "Hex bolt M8 x 40, zinc plated",
+                    "createdDate": "2026-03-02T18:21:00Z",
+                    "lastUpdatedDate": "2026-09-30T10:00:00Z",
+                    "mainImage": {
+                        "link": "https://m.media-amazon.com/images/I/fixture-bolt.jpg",
+                        "height": 500,
+                        "width": 500
+                    }
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "DEFAULT",
+                    "quantity": 7
+                }
+            ]
+        },
+        {
+            "sku": "TEE-S",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXTEES0",
+                    "productType": "SHIRT",
+                    "conditionType": "new_new",
+                    "status": ["BUYABLE", "DISCOVERABLE"],
+                    "itemName": "Trail T-shirt, small",
+                    "createdDate": "2026-03-02T18:21:00Z",
+                    "lastUpdatedDate": "2026-09-30T10:00:00Z"
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "DEFAULT",
+                    "quantity": 5
+                }
+            ]
+        },
+        {
+            "sku": "TEE-M",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXTEEM0",
+                    "productType": "SHIRT",
+                    "conditionType": "new_new",
+                    "status": ["BUYABLE", "DISCOVERABLE"],
+                    "itemName": "Trail T-shirt, medium",
+                    "createdDate": "2026-03-02T18:21:00Z",
+                    "lastUpdatedDate": "2026-09-30T10:00:00Z"
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "DEFAULT",
+                    "quantity": 4
+                }
+            ]
+        }
+    ]
+}

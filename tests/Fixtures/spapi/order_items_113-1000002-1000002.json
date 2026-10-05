@@ -1,0 +1,19 @@
+{
+    "payload": {
+        "AmazonOrderId": "113-1000002-1000002",
+        "OrderItems": [
+            {
+                "ASIN": "B0FIXTEEM0",
+                "SellerSKU": "TEE-M",
+                "OrderItemId": "60100000000021",
+                "Title": "Trail T-shirt, medium",
+                "QuantityOrdered": 1,
+                "QuantityShipped": 0,
+                "ItemPrice": { "CurrencyCode": "USD", "Amount": "15.00" },
+                "ItemTax": { "CurrencyCode": "USD", "Amount": "1.50" },
+                "PromotionDiscount": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "ConditionId": "New"
+            }
+        ]
+    }
+}

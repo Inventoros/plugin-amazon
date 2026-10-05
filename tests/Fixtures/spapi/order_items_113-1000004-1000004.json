@@ -1,0 +1,19 @@
+{
+    "payload": {
+        "AmazonOrderId": "113-1000004-1000004",
+        "OrderItems": [
+            {
+                "ASIN": "B0FIXBOLT1",
+                "SellerSKU": "BOLT-1",
+                "OrderItemId": "60100000000041",
+                "Title": "Hex bolt M8 x 40, zinc plated",
+                "QuantityOrdered": 1,
+                "QuantityShipped": 1,
+                "ItemPrice": { "CurrencyCode": "USD", "Amount": "4.00" },
+                "ItemTax": { "CurrencyCode": "USD", "Amount": "0.40" },
+                "PromotionDiscount": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "ConditionId": "New"
+            }
+        ]
+    }
+}

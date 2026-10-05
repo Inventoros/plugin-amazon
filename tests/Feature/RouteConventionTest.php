@@ -48,10 +48,43 @@ final class RouteConventionTest extends TestCase
         );
 
         $this->assertSame([
-            'plg.amazon.api.settings.show' => 'GET api/v1/plugins/amazon/settings',
-            'plg.amazon.settings' => 'GET p/amazon/settings',
-            'plg.amazon.settings.update' => 'PUT p/amazon/actions/settings',
+            'plg.amazon.actions.connections.confirm-all' => 'POST p/amazon/actions/connections/{connection}/confirm-all',
+            'plg.amazon.actions.connections.destroy' => 'POST p/amazon/actions/connections/{connection}/delete',
+            'plg.amazon.actions.connections.resume' => 'POST p/amazon/actions/connections/{connection}/resume',
+            'plg.amazon.actions.connections.store' => 'POST p/amazon/actions/connections',
+            'plg.amazon.actions.connections.sync' => 'POST p/amazon/actions/connections/{connection}/sync',
+            'plg.amazon.actions.connections.test' => 'POST p/amazon/actions/connections/{connection}/test',
+            'plg.amazon.actions.connections.update' => 'POST p/amazon/actions/connections/{connection}',
+            'plg.amazon.actions.failed.dismiss' => 'POST p/amazon/actions/failed/{deadLetter}/dismiss',
+            'plg.amazon.actions.failed.retry' => 'POST p/amazon/actions/failed/{deadLetter}/retry',
+            'plg.amazon.actions.mappings.confirm' => 'POST p/amazon/actions/mappings/{mapping}/confirm',
+            'plg.amazon.actions.mappings.ignore' => 'POST p/amazon/actions/mappings/{mapping}/ignore',
+            'plg.amazon.actions.mappings.link' => 'POST p/amazon/actions/mappings/{mapping}/link',
+            'plg.amazon.actions.mappings.reset' => 'POST p/amazon/actions/mappings/{mapping}/reset',
+            'plg.amazon.actions.mappings.resync' => 'POST p/amazon/actions/mappings/{mapping}/resync',
+            'plg.amazon.actions.shipments.retry' => 'POST p/amazon/actions/shipments/{confirmation}/retry',
+            'plg.amazon.activity' => 'GET p/amazon/activity',
+            'plg.amazon.api.status' => 'GET api/v1/plugins/amazon/status',
+            'plg.amazon.fba' => 'GET p/amazon/fba',
+            'plg.amazon.mappings' => 'GET p/amazon/mappings',
+            'plg.amazon.overview' => 'GET p/amazon',
         ], $uris);
+    }
+
+    public function test_the_status_api_needs_a_token_with_the_view_permission(): void
+    {
+        $this->getJson('/api/v1/plugins/amazon/status')->assertUnauthorized();
+
+        $member = $this->member->createToken('member', ['*'])->plainTextToken;
+        $this->withToken($member)->getJson('/api/v1/plugins/amazon/status')->assertForbidden();
+
+        $narrow = $this->admin->createToken('narrow', ['view_products'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($narrow)->getJson('/api/v1/plugins/amazon/status')->assertForbidden();
+
+        $scoped = $this->admin->createToken('scoped', [\Inventoros\Plugins\Amazon\Support\Permissions::VIEW])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($scoped)->getJson('/api/v1/plugins/amazon/status')->assertOk()->assertJson(['data' => []]);
     }
 
     public function test_every_plugin_route_is_named_and_placed_in_the_plugin_namespace(): void
@@ -74,8 +107,9 @@ final class RouteConventionTest extends TestCase
 
     public function test_nothing_is_left_at_the_old_unprefixed_uris(): void
     {
-        $this->actingAs($this->admin)->get('/'.AmazonPlugin::SLUG.'/settings')->assertNotFound();
-        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.settings'));
-        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.settings.update'));
+        $this->actingAs($this->admin)->get('/'.AmazonPlugin::SLUG)->assertNotFound();
+        $this->actingAs($this->admin)->get('/'.AmazonPlugin::SLUG.'/mappings')->assertNotFound();
+        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.overview'));
+        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.actions.connections.store'));
     }
 }

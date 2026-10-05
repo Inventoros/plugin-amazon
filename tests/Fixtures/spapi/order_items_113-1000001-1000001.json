@@ -1,0 +1,39 @@
+{
+    "payload": {
+        "AmazonOrderId": "113-1000001-1000001",
+        "OrderItems": [
+            {
+                "ASIN": "B0FIXBOLT1",
+                "SellerSKU": "BOLT-1",
+                "OrderItemId": "52986411826454",
+                "Title": "Hex bolt M8 x 40, zinc plated",
+                "QuantityOrdered": 2,
+                "QuantityShipped": 0,
+                "ProductInfo": { "NumberOfItems": "1" },
+                "ItemPrice": { "CurrencyCode": "USD", "Amount": "8.00" },
+                "ItemTax": { "CurrencyCode": "USD", "Amount": "0.80" },
+                "ShippingPrice": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "ShippingTax": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "PromotionDiscount": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "IsGift": "false",
+                "ConditionId": "New",
+                "ConditionSubtypeId": "New",
+                "IsTransparency": false
+            },
+            {
+                "ASIN": "B0FIXTEES0",
+                "SellerSKU": "TEE-S",
+                "OrderItemId": "52986411826455",
+                "Title": "Trail T-shirt, small",
+                "QuantityOrdered": 1,
+                "QuantityShipped": 0,
+                "ItemPrice": { "CurrencyCode": "USD", "Amount": "15.00" },
+                "ItemTax": { "CurrencyCode": "USD", "Amount": "1.50" },
+                "ShippingPrice": { "CurrencyCode": "USD", "Amount": "0.00" },
+                "PromotionDiscount": { "CurrencyCode": "USD", "Amount": "1.00" },
+                "ConditionId": "New",
+                "IsTransparency": false
+            }
+        ]
+    }
+}

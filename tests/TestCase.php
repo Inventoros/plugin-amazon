@@ -12,9 +12,14 @@ use App\Services\PluginService;
 use App\Support\PluginPageRoutes;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Inventoros\Plugins\Amazon\AmazonPlugin;
+use Inventoros\Plugins\Amazon\SpApi\ClientFactory;
+use Inventoros\Plugins\Amazon\Support\Listeners;
 use Inventoros\Plugins\Amazon\Support\Migrations;
+use Inventoros\Plugins\Amazon\Tests\Fakes\FakeAmazonClient;
+use Inventoros\Plugins\Amazon\Tests\Fakes\FakeClientFactory;
 use Tests\TestCase as InventorosTestCase;
 
 /**
@@ -38,6 +43,10 @@ abstract class TestCase extends InventorosTestCase
 
     protected User $member;
 
+    protected FakeAmazonClient $amazon;
+
+    protected FakeClientFactory $clients;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,6 +54,15 @@ abstract class TestCase extends InventorosTestCase
         SystemSetting::set('installed', true, 'boolean');
 
         $this->activatePlugin();
+
+        // No test may reach Amazon: every seller account is a fake built
+        // from the recorded responses in tests/Fixtures, and any HTTP call
+        // a test did not fake fails.
+        Http::preventStrayRequests();
+        $this->amazon = new FakeAmazonClient;
+        $this->clients = new FakeClientFactory($this->amazon);
+        $this->app->instance(ClientFactory::class, $this->clients);
+        Listeners::flush();
 
         $this->organization = $this->makeOrganization('Acme');
         $this->admin = $this->makeUser($this->organization, 'admin');

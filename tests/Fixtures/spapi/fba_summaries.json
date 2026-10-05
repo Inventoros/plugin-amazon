@@ -1,0 +1,63 @@
+{
+    "payload": {
+        "granularity": {
+            "granularityType": "Marketplace",
+            "granularityId": "ATVPDKIKX0DER"
+        },
+        "inventorySummaries": [
+            {
+                "asin": "B0FIXBOLT1",
+                "fnSku": "X00FIXB0LT",
+                "sellerSku": "BOLT-1-FBA",
+                "condition": "NewItem",
+                "inventoryDetails": {
+                    "fulfillableQuantity": 12,
+                    "inboundWorkingQuantity": 0,
+                    "inboundShippedQuantity": 5,
+                    "inboundReceivingQuantity": 1,
+                    "reservedQuantity": {
+                        "totalReservedQuantity": 2,
+                        "pendingCustomerOrderQuantity": 1,
+                        "pendingTransshipmentQuantity": 1,
+                        "fcProcessingQuantity": 0
+                    },
+                    "researchingQuantity": {
+                        "totalResearchingQuantity": 0,
+                        "researchingQuantityBreakdown": []
+                    },
+                    "unfulfillableQuantity": {
+                        "totalUnfulfillableQuantity": 1,
+                        "customerDamagedQuantity": 1,
+                        "warehouseDamagedQuantity": 0,
+                        "distributorDamagedQuantity": 0,
+                        "carrierDamagedQuantity": 0,
+                        "defectiveQuantity": 0,
+                        "expiredQuantity": 0
+                    }
+                },
+                "lastUpdatedTime": "2026-10-02T06:00:00Z",
+                "productName": "Hex bolt M8 x 40, zinc plated",
+                "totalQuantity": 21
+            },
+            {
+                "asin": "B0FIXGADG1",
+                "fnSku": "X00FIXGADG",
+                "sellerSku": "GADGET-FBA",
+                "condition": "NewItem",
+                "inventoryDetails": {
+                    "fulfillableQuantity": 40,
+                    "inboundWorkingQuantity": 10,
+                    "inboundShippedQuantity": 0,
+                    "inboundReceivingQuantity": 0,
+                    "reservedQuantity": { "totalReservedQuantity": 0 },
+                    "researchingQuantity": { "totalResearchingQuantity": 0 },
+                    "unfulfillableQuantity": { "totalUnfulfillableQuantity": 0 }
+                },
+                "lastUpdatedTime": "2026-10-02T06:00:00Z",
+                "productName": "Pocket gadget",
+                "totalQuantity": 50
+            }
+        ]
+    },
+    "pagination": {}
+}

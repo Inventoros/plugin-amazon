@@ -1,0 +1,68 @@
+{
+    "numberOfResults": 6,
+    "pagination": {},
+    "items": [
+        {
+            "sku": "BOLT-1-FBA",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXBOLT1",
+                    "productType": "HARDWARE",
+                    "conditionType": "new_new",
+                    "status": ["BUYABLE", "DISCOVERABLE"],
+                    "itemName": "Hex bolt M8 x 40, zinc plated",
+                    "createdDate": "2026-05-11T09:00:00Z",
+                    "lastUpdatedDate": "2026-09-29T08:00:00Z"
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "AMAZON_NA"
+                }
+            ]
+        },
+        {
+            "sku": "WASH-1",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXWASH1",
+                    "productType": "HARDWARE",
+                    "conditionType": "new_new",
+                    "status": ["BUYABLE"],
+                    "itemName": "Washer M8, pack of 100",
+                    "createdDate": "2026-06-01T09:00:00Z",
+                    "lastUpdatedDate": "2026-09-29T08:00:00Z"
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "DEFAULT",
+                    "quantity": 0
+                }
+            ]
+        },
+        {
+            "sku": "AMZ-BOLT",
+            "summaries": [
+                {
+                    "marketplaceId": "ATVPDKIKX0DER",
+                    "asin": "B0FIXBOLT9",
+                    "productType": "HARDWARE",
+                    "conditionType": "new_new",
+                    "status": ["DISCOVERABLE"],
+                    "itemName": "Hex bolt M8 x 40, bulk",
+                    "createdDate": "2026-07-01T09:00:00Z",
+                    "lastUpdatedDate": "2026-09-29T08:00:00Z"
+                }
+            ],
+            "fulfillmentAvailability": [
+                {
+                    "fulfillmentChannelCode": "DEFAULT",
+                    "quantity": 0
+                }
+            ]
+        }
+    ]
+}

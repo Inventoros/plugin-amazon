@@ -1,0 +1,9 @@
+{
+    "errors": [
+        {
+            "code": "InvalidInput",
+            "message": "Shipment confirmation for this package already exists: duplicate packageReferenceId.",
+            "details": ""
+        }
+    ]
+}

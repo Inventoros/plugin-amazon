@@ -68,6 +68,20 @@ final class ManifestTest extends TestCase
         }
     }
 
+    public function test_the_manifest_names_its_icon_and_its_integration_kit_copy(): void
+    {
+        $manifest = $this->manifest();
+        $root = dirname(__DIR__, 2).'/';
+
+        $this->assertFileExists($root.$manifest['icon']);
+        $this->assertFileExists($root.$manifest['icon_png']);
+        $this->assertSame('free', $manifest['inventoros']['tier']);
+        $this->assertSame('AGPL-3.0-or-later', $manifest['license']);
+        $this->assertSame(\Inventoros\Plugins\Amazon\Kit\Kit::VERSION, $manifest['inventoros']['kit_version']);
+        $this->assertSame('amazon', \Inventoros\Plugins\Amazon\Kit\Kit::SLUG);
+        $this->assertSame('plg_amazon_', \Inventoros\Plugins\Amazon\Kit\Kit::TABLE_PREFIX);
+    }
+
     public function test_every_table_the_plugin_creates_carries_its_prefix(): void
     {
         foreach (glob(dirname(__DIR__, 2).'/database/migrations/*.php') as $file) {

@@ -1,0 +1,17 @@
+{
+    "payload": {
+        "AmazonOrderId": "113-1000006-1000006",
+        "OrderItems": [
+            {
+                "ASIN": "B0FIXWASH1",
+                "SellerSKU": "WASH-1",
+                "OrderItemId": "60100000000061",
+                "Title": "Washer M8, pack of 100",
+                "QuantityOrdered": 1,
+                "QuantityShipped": 0,
+                "ItemPrice": { "CurrencyCode": "USD", "Amount": "6.00" },
+                "ConditionId": "New"
+            }
+        ]
+    }
+}
