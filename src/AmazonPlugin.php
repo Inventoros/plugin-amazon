@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace Inventoros\Plugins\Amazon;
 
+use App\Models\Shipping\Shipment;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Inventoros\Plugins\Amazon\Console\PruneActivityCommand;
-use Inventoros\Plugins\Amazon\Http\Controllers\Api\SettingsApiController;
-use Inventoros\Plugins\Amazon\Http\Controllers\SettingsController;
-use Inventoros\Plugins\Amazon\Jobs\RecordActivity;
+use Inventoros\Plugins\Amazon\Console\PruneCommand;
+use Inventoros\Plugins\Amazon\Console\SyncCommand;
+use Inventoros\Plugins\Amazon\Http\Controllers\ActionsController;
+use Inventoros\Plugins\Amazon\Http\Controllers\Api\StatusController;
+use Inventoros\Plugins\Amazon\Http\Controllers\PagesController;
+use Inventoros\Plugins\Amazon\Jobs\RunSync;
+use Inventoros\Plugins\Amazon\Kit\Connections\ConnectionTester;
+use Inventoros\Plugins\Amazon\Kit\Kit;
+use Inventoros\Plugins\Amazon\Kit\Models\Connection;
+use Inventoros\Plugins\Amazon\Kit\Models\DeadLetter;
+use Inventoros\Plugins\Amazon\Mcp\SyncStatusTool;
+use Inventoros\Plugins\Amazon\SpApi\AmazonConnectionTester;
+use Inventoros\Plugins\Amazon\Support\Events;
+use Inventoros\Plugins\Amazon\Support\Listeners;
 use Inventoros\Plugins\Amazon\Support\Permissions;
-use Inventoros\Plugins\Amazon\Support\Settings;
-use Inventoros\Plugins\Amazon\Support\WebhookEvents;
 
 /**
  * Everything the plugin registers with Inventoros, in one place.
@@ -23,25 +33,20 @@ use Inventoros\Plugins\Amazon\Support\WebhookEvents;
  * and before the installer has created any tables.
  *
  * Routes live in the plugin's own namespace, which core never uses:
- *  - names       plg.{slug}.*            (API: plg.{slug}.api.*, webhooks: plg.{slug}.webhooks.*)
- *  - pages/web   /p/{slug}/...           (writes under /p/{slug}/actions/...)
- *  - API         /api/v1/plugins/{slug}/...
- *  - webhooks    /webhooks/plugins/{slug}/...
- * Core refuses to activate a plugin whose routes collide with the
- * application's, naming the conflict.
+ *  - names       plg.amazon.*            (API: plg.amazon.api.*)
+ *  - pages/web   /p/amazon/...           (writes under /p/amazon/actions/...)
+ *  - API         /api/v1/plugins/amazon/...
+ * Amazon delivers notifications to an Amazon SQS queue, not to a URL, so
+ * the plugin registers no inbound webhook route (see docs/sync.md).
  */
 final class AmazonPlugin
 {
     public const SLUG = 'amazon';
 
-    /**
-     * Prefix of every route name the plugin registers.
-     */
+    /** Prefix of every route name the plugin registers. */
     public const ROUTE = 'plg.'.self::SLUG.'.';
 
-    /**
-     * URI of the plugin's pages and web routes.
-     */
+    /** URI of the plugin's pages and web routes. */
     public const URI = 'p/'.self::SLUG;
 
     /**
@@ -55,6 +60,7 @@ final class AmazonPlugin
 
     public function register(): void
     {
+        $this->registerServices();
         $this->registerTranslations();
         $this->registerPermissions();
         $this->registerWebhookEvents();
@@ -67,22 +73,20 @@ final class AmazonPlugin
         $this->registerSchedule();
     }
 
+    private function registerServices(): void
+    {
+        app()->bindIf(ConnectionTester::class, AmazonConnectionTester::class);
+    }
+
     /**
-     * Server-side strings (flash messages, page titles) live in
-     * lang/{locale}/messages.php and are read as __('amazon::messages.key').
-     * Browser strings live in ui/src/locales/{locale}.json under
-     * plugins.amazon.* (see ui/src/i18n.js).
+     * Server strings live in lang/{locale}/messages.php: __('amazon::messages.key').
+     * Browser strings live in ui/src/locales/{locale}.json under plugins.amazon.*.
      */
     private function registerTranslations(): void
     {
         app('translator')->addNamespace(self::SLUG, $this->path.'/lang');
     }
 
-    /**
-     * Plugin permissions, named "{slug}.{ability}" (abilities in lowercase
-     * with underscores, never hyphens). Older cores fall back to an existing
-     * core permission (see Permissions).
-     */
     private function registerPermissions(): void
     {
         if (! Permissions::canRegister()) {
@@ -94,151 +98,109 @@ final class AmazonPlugin
         }
     }
 
-    /**
-     * Outbound webhook events ("{slug}.{event}"), offered in Settings >
-     * Webhooks and sent with WebhookEvents::dispatch().
-     */
     private function registerWebhookEvents(): void
     {
-        if (! WebhookEvents::available()) {
-            return;
-        }
-
-        foreach (WebhookEvents::definitions() as $event => $description) {
-            register_webhook_event($event, $description, 'Amazon');
-        }
+        Events::register();
     }
 
     /**
-     * Write and API routes. Reads are plugin pages (register_page).
-     *
-     * Writes are plain Laravel routes in the `web` group, so they get the
-     * session, CSRF, two-factor and locale middleware like every core form.
-     * They live under /p/amazon/actions so a page URI never doubles as a
-     * write URI.
-     *
-     * API routes use Sanctum and core's api.permission middleware, which
-     * checks the user's role AND the token's abilities.
+     * Writes under /p/amazon/actions (web group: session, CSRF, sign-in),
+     * and a read-only status endpoint under /api/v1/plugins/amazon (Sanctum,
+     * core's api.permission checks the role and the token's abilities).
      */
     private function registerRoutes(): void
     {
-        Route::middleware(['web', 'auth'])
+        Route::middleware(['web', 'auth', 'throttle:120,1'])
             ->prefix(self::URI.'/actions')
-            ->name(self::ROUTE)
+            ->name(self::ROUTE.'actions.')
             ->group(function (): void {
-                Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+                Route::post('connections', [ActionsController::class, 'storeConnection'])->name('connections.store');
+                Route::post('connections/{connection}', [ActionsController::class, 'updateConnection'])->whereNumber('connection')->name('connections.update');
+                Route::post('connections/{connection}/test', [ActionsController::class, 'testConnection'])->whereNumber('connection')->name('connections.test');
+                Route::post('connections/{connection}/resume', [ActionsController::class, 'resumeConnection'])->whereNumber('connection')->name('connections.resume');
+                Route::post('connections/{connection}/sync', [ActionsController::class, 'sync'])->whereNumber('connection')->name('connections.sync');
+                Route::post('connections/{connection}/confirm-all', [ActionsController::class, 'confirmAll'])->whereNumber('connection')->name('connections.confirm-all');
+                Route::post('connections/{connection}/delete', [ActionsController::class, 'destroyConnection'])->whereNumber('connection')->name('connections.destroy');
+                Route::post('mappings/{mapping}/confirm', [ActionsController::class, 'confirmMapping'])->whereNumber('mapping')->name('mappings.confirm');
+                Route::post('mappings/{mapping}/link', [ActionsController::class, 'linkMapping'])->whereNumber('mapping')->name('mappings.link');
+                Route::post('mappings/{mapping}/ignore', [ActionsController::class, 'ignoreMapping'])->whereNumber('mapping')->name('mappings.ignore');
+                Route::post('mappings/{mapping}/reset', [ActionsController::class, 'resetMapping'])->whereNumber('mapping')->name('mappings.reset');
+                Route::post('mappings/{mapping}/resync', [ActionsController::class, 'resyncMapping'])->whereNumber('mapping')->name('mappings.resync');
+                Route::post('failed/{deadLetter}/retry', [ActionsController::class, 'retryDeadLetter'])->whereNumber('deadLetter')->name('failed.retry');
+                Route::post('failed/{deadLetter}/dismiss', [ActionsController::class, 'dismissDeadLetter'])->whereNumber('deadLetter')->name('failed.dismiss');
+                Route::post('shipments/{confirmation}/retry', [ActionsController::class, 'retryShipment'])->whereNumber('confirmation')->name('shipments.retry');
             });
 
-        Route::middleware(['api', 'throttle:api', 'auth:sanctum', 'api.permission:'.Permissions::manage()])
+        Route::middleware(['api', 'throttle:api', 'auth:sanctum', 'api.permission:'.implode('|', (array) Permissions::view())])
             ->prefix('api/v1/plugins/'.self::SLUG)
             ->name(self::ROUTE.'api.')
             ->group(function (): void {
-                Route::get('settings', [SettingsApiController::class, 'show'])->name('settings.show');
+                Route::get('status', StatusController::class)->name('status');
             });
-
-        // Inbound webhooks from an external service sit outside the `web`
-        // group (no session, no CSRF), verify a signature before storing
-        // anything, answer at once and process in a queued job:
-        //
-        // Route::middleware(['api', 'throttle:60,1'])
-        //     ->prefix('webhooks/plugins/'.self::SLUG)
-        //     ->name(self::ROUTE.'webhooks.')
-        //     ->group(function (): void {
-        //         Route::post('{connection}', [WebhookController::class, 'receive'])->name('receive');
-        //     });
     }
 
     private function registerPages(): void
     {
-        register_page(self::ROUTE.'settings', 'Plugin::'.self::SLUG.'/Settings', [
-            'uri' => self::URI.'/settings',
-            'title' => 'Amazon',
-            'permission' => Permissions::manage(),
-            'props' => fn ($request, $user) => SettingsController::pageProps($user),
-        ]);
+        $pages = [
+            'overview' => ['Overview', '', 'Amazon'],
+            'mappings' => ['Mappings', '/mappings', 'Amazon mappings'],
+            'activity' => ['Activity', '/activity', 'Amazon sync activity'],
+            'fba' => ['Fba', '/fba', 'Amazon FBA inventory'],
+        ];
+
+        foreach ($pages as $name => [$component, $uri, $title]) {
+            register_page(self::ROUTE.$name, 'Plugin::'.self::SLUG.'/'.$component, [
+                'uri' => self::URI.$uri,
+                'title' => $title,
+                'permission' => Permissions::view(),
+                'props' => fn ($request, $user) => [PagesController::class, $name]($request, $user),
+            ]);
+        }
     }
 
-    /**
-     * `label` is the English fallback (and what older cores show);
-     * `label_key` names the translation under plugins.amazon.* that the
-     * browser shows once the bundle has added its messages. Dashboard
-     * widgets take a `title_key` the same way:
-     *
-     * register_dashboard_widget([
-     *     'id' => 'amazon-activity',
-     *     'title' => 'Amazon activity',
-     *     'title_key' => 'plugins.amazon.widgets.activity',
-     *     'plugin' => self::SLUG,
-     *     'component' => 'ActivityWidget',
-     *     'permission' => Permissions::manage(),
-     *     'data' => fn ($user) => [...],
-     * ]);
-     */
     private function registerNavigation(): void
     {
         register_menu_item([
             'label' => 'Amazon',
             'label_key' => 'plugins.'.self::SLUG.'.nav.title',
-            'route' => self::ROUTE.'settings',
-            'permission' => Permissions::manage(),
-            'position' => 900,
+            'route' => self::ROUTE.'overview',
+            'permission' => Permissions::view(),
+            'position' => 275,
         ]);
     }
 
     /**
-     * React to core events. The work itself is queued: a hook runs inside the
-     * request (or job) that fired it and must stay cheap.
+     * Core change hooks only queue work (Listeners); the kit's own hooks
+     * chain follow-up work and outbound events.
      *
-     * Domain hooks fire after commit, once per record per transaction, from
-     * EVERY surface (web, REST, GraphQL, MCP, imports, jobs, commands):
-     * product_*, variant_*, order_*, purchase_order_*, supplier_*,
-     * category_*, location_*, warehouse_* (created/updated/deleted),
-     * approval_requested, approval_decided, import_finished, and
-     * stock_changed. Listen to those rather than to a single controller.
+     * Shipments: core fires no hook when a shipment is marked shipped
+     * (only shipment_created and shipment_delivered), so the plugin listens
+     * to the Shipment model's updated event, which fires from every surface
+     * (web, REST, MCP, carrier tracking, EasyPost webhooks), and the
+     * scheduled sweep catches anything missed (SDK gap, see the README).
      */
     private function registerHooks(): void
     {
-        add_action('low_stock_alert', static function ($product): void {
-            $organizationId = (int) $product->organization_id;
+        add_action('stock_changed', [Listeners::class, 'stockChanged']);
 
-            if (! Settings::for($organizationId)->get('log_low_stock')) {
-                return;
-            }
+        Event::listen('eloquent.updated: '.Shipment::class, [Listeners::class, 'shipmentUpdated']);
 
-            RecordActivity::dispatch($organizationId, 'low_stock', (string) $product->sku);
+        add_action(Kit::HOOK_PREFIX.'connection_verified', static function (Connection $connection, ?int $userId = null): void {
+            // Read listings for the mapping review (and FBA for display);
+            // orders follow on the schedule once SKUs are mapped.
+            RunSync::dispatch($connection->id, ['listings', 'fba'], 'initial', 'user', $userId);
         });
 
-        // Every on-hand change of a product or variant, whatever caused it
-        // (adjustments, orders, receipts, transfers, returns, audits,
-        // imports). $change = ['before' => int, 'after' => int,
-        // 'locations' => [location_id => ['before' => int, 'after' => int]]].
-        //
-        // add_action('stock_changed', static function ($product, $variant, array $change): void {
-        //     RecordActivity::dispatch((int) $product->organization_id, 'stock', $product->sku.': '.$change['before'].' -> '.$change['after']);
-        // });
-        //
-        // A filter can hold a stock audit's completion: return true to allow
-        // it, or a reason string to refuse it (shown to the user, 422 in the
-        // API). It runs under the audit lock, before any recount is booked.
-        //
-        // add_filter('stock_audit_completing', static function ($allowed, $audit, $user, bool $allowUncounted) {
-        //     return $allowed;
-        // }, 10, 4);
+        add_action(Kit::HOOK_PREFIX.'sync_failed', static function (Connection $connection, DeadLetter $letter): void {
+            Events::syncFailed($connection, $letter);
+        });
     }
 
-    /**
-     * Tools for the Inventoros MCP server: a laravel/mcp Tool class whose
-     * $name starts with the slug in snake case (amazon_...). Core lists and
-     * runs it only for users who hold the permission AND whose token allows
-     * it; scope every query to $request->user()->organization_id.
-     */
     private function registerMcpTools(): void
     {
-        if (! function_exists('register_mcp_tool')) {
-            return;
+        if (function_exists('register_mcp_tool')) {
+            register_mcp_tool(self::SLUG, SyncStatusTool::class, (array) Permissions::view());
         }
-
-        // register_mcp_tool(self::SLUG, \Inventoros\Plugins\Amazon\Mcp\SettingsTool::class, Permissions::manage());
     }
 
     private function registerCommands(): void
@@ -257,20 +219,14 @@ final class AmazonPlugin
      */
     public static function commands(): array
     {
-        return [PruneActivityCommand::class];
+        return [SyncCommand::class, PruneCommand::class];
     }
 
-    /**
-     * Scheduled work runs from the core scheduler (cron on cPanel, the
-     * scheduler container in Docker). The Schedule is only built in console
-     * processes, so this costs nothing on web requests.
-     */
     private function registerSchedule(): void
     {
         $define = static function (Schedule $schedule): void {
-            $schedule->command('amazon:prune-activity')
-                ->dailyAt('04:10')
-                ->withoutOverlapping();
+            $schedule->command('amazon:sync')->everyFifteenMinutes()->withoutOverlapping();
+            $schedule->command('amazon:prune')->dailyAt('04:40')->withoutOverlapping();
         };
 
         if (app()->resolved(Schedule::class)) {

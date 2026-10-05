@@ -17,7 +17,7 @@
     "inventoros": {
         "official": true,
         "tier": "free",
-        "namespace": "Inventoros\Plugins\Amazon",
+        "namespace": "Inventoros\\Plugins\\Amazon",
         "table_prefix": "plg_amazon_",
         "permission_prefix": "amazon.",
         "route_name_prefix": "plg.amazon.",
