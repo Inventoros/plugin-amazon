@@ -24,6 +24,6 @@
         "uri_prefix": "p/amazon",
         "depends": [],
         "integrates_with": [],
-        "kit_version": null
+        "kit_version": "1.2.0"
     }
 }
