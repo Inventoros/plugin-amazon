@@ -38,7 +38,7 @@
         "clientSecret": "LWA client secret",
         "clientSecretHint": "From the app's Login with Amazon credentials. Stored encrypted and never shown again.",
         "refreshToken": "Refresh token",
-        "refreshTokenHint": "Starts with Atzr|. Issued when you authorize the app for your seller account. Stored encrypted and never shown again.",
+        "refreshTokenHint": "The long token that begins with Atzr. Issued when you authorize the app for your seller account. Stored encrypted and never shown again.",
         "keepSecret": "Leave blank to keep the saved value.",
         "marketplaces": "Marketplaces to sync",
         "marketplacesHint": "The first one chosen is the primary marketplace: listings and FBA inventory are read there. Merchant-fulfilled quantities are set in every marketplace chosen.",

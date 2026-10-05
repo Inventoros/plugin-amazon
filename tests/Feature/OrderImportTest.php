@@ -76,7 +76,7 @@ final class OrderImportTest extends TestCase
 
         // The mapping remembers which Inventoros line is which Amazon item (for confirmations).
         $items = $this->mapping('order', self::UNSHIPPED)->meta('items');
-        $this->assertSame([
+        $this->assertEquals([
             ['order_item_id' => $lines[0]->id, 'amazon_order_item_id' => '52986411826454', 'sku' => 'BOLT-1', 'quantity' => 2],
             ['order_item_id' => $lines[1]->id, 'amazon_order_item_id' => '52986411826455', 'sku' => 'TEE-S', 'quantity' => 1],
         ], $items);

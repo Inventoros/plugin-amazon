@@ -198,8 +198,9 @@ const resource = (value) => (['listings', 'inventory', 'fba', 'orders'].includes
                     <p v-else class="amazon-empty">{{ t('activity.noFailed') }}</p>
                 </div>
 
+                <p v-if="tab === 'shipments'" class="amazon-muted">{{ t('activity.shipmentsHint') }}</p>
+
                 <div v-if="tab === 'shipments'" class="amazon-table-wrap">
-                    <p class="amazon-muted">{{ t('activity.shipmentsHint') }}</p>
                     <table v-if="shipments.length" class="amazon-table">
                         <thead>
                             <tr>

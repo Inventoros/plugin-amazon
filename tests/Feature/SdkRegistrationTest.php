@@ -130,6 +130,8 @@ final class SdkRegistrationTest extends TestCase
 
             foreach ($messages as $key => $text) {
                 $this->assertStringNotContainsString("\u{2014}", (string) $text, basename($file).": {$key} has an em dash");
+                // vue-i18n reads | as a plural separator and @ as a linked message.
+                $this->assertDoesNotMatchRegularExpression('/[|@]/', (string) $text, basename($file).": {$key} has a vue-i18n special character");
 
                 preg_match_all('/\{(\w+)\}/', (string) $english[$key], $expected);
                 preg_match_all('/\{(\w+)\}/', (string) $text, $actual);
