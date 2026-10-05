@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter;
+namespace Inventoros\Plugins\Amazon;
 
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
-use Inventoros\Plugins\Starter\Console\PruneActivityCommand;
-use Inventoros\Plugins\Starter\Http\Controllers\Api\SettingsApiController;
-use Inventoros\Plugins\Starter\Http\Controllers\SettingsController;
-use Inventoros\Plugins\Starter\Jobs\RecordActivity;
-use Inventoros\Plugins\Starter\Support\Permissions;
-use Inventoros\Plugins\Starter\Support\Settings;
-use Inventoros\Plugins\Starter\Support\WebhookEvents;
+use Inventoros\Plugins\Amazon\Console\PruneActivityCommand;
+use Inventoros\Plugins\Amazon\Http\Controllers\Api\SettingsApiController;
+use Inventoros\Plugins\Amazon\Http\Controllers\SettingsController;
+use Inventoros\Plugins\Amazon\Jobs\RecordActivity;
+use Inventoros\Plugins\Amazon\Support\Permissions;
+use Inventoros\Plugins\Amazon\Support\Settings;
+use Inventoros\Plugins\Amazon\Support\WebhookEvents;
 
 /**
  * Everything the plugin registers with Inventoros, in one place.
@@ -30,9 +30,9 @@ use Inventoros\Plugins\Starter\Support\WebhookEvents;
  * Core refuses to activate a plugin whose routes collide with the
  * application's, naming the conflict.
  */
-final class StarterPlugin
+final class AmazonPlugin
 {
-    public const SLUG = 'starter';
+    public const SLUG = 'amazon';
 
     /**
      * Prefix of every route name the plugin registers.
@@ -69,9 +69,9 @@ final class StarterPlugin
 
     /**
      * Server-side strings (flash messages, page titles) live in
-     * lang/{locale}/messages.php and are read as __('starter::messages.key').
+     * lang/{locale}/messages.php and are read as __('amazon::messages.key').
      * Browser strings live in ui/src/locales/{locale}.json under
-     * plugins.starter.* (see ui/src/i18n.js).
+     * plugins.amazon.* (see ui/src/i18n.js).
      */
     private function registerTranslations(): void
     {
@@ -90,7 +90,7 @@ final class StarterPlugin
         }
 
         foreach (Permissions::definitions() as $name => [$label, $description]) {
-            register_permission($name, $label, $description, 'Starter');
+            register_permission($name, $label, $description, 'Amazon');
         }
     }
 
@@ -105,7 +105,7 @@ final class StarterPlugin
         }
 
         foreach (WebhookEvents::definitions() as $event => $description) {
-            register_webhook_event($event, $description, 'Starter');
+            register_webhook_event($event, $description, 'Amazon');
         }
     }
 
@@ -114,7 +114,7 @@ final class StarterPlugin
      *
      * Writes are plain Laravel routes in the `web` group, so they get the
      * session, CSRF, two-factor and locale middleware like every core form.
-     * They live under /p/starter/actions so a page URI never doubles as a
+     * They live under /p/amazon/actions so a page URI never doubles as a
      * write URI.
      *
      * API routes use Sanctum and core's api.permission middleware, which
@@ -152,7 +152,7 @@ final class StarterPlugin
     {
         register_page(self::ROUTE.'settings', 'Plugin::'.self::SLUG.'/Settings', [
             'uri' => self::URI.'/settings',
-            'title' => 'Starter',
+            'title' => 'Amazon',
             'permission' => Permissions::manage(),
             'props' => fn ($request, $user) => SettingsController::pageProps($user),
         ]);
@@ -160,14 +160,14 @@ final class StarterPlugin
 
     /**
      * `label` is the English fallback (and what older cores show);
-     * `label_key` names the translation under plugins.starter.* that the
+     * `label_key` names the translation under plugins.amazon.* that the
      * browser shows once the bundle has added its messages. Dashboard
      * widgets take a `title_key` the same way:
      *
      * register_dashboard_widget([
-     *     'id' => 'starter-activity',
-     *     'title' => 'Starter activity',
-     *     'title_key' => 'plugins.starter.widgets.activity',
+     *     'id' => 'amazon-activity',
+     *     'title' => 'Amazon activity',
+     *     'title_key' => 'plugins.amazon.widgets.activity',
      *     'plugin' => self::SLUG,
      *     'component' => 'ActivityWidget',
      *     'permission' => Permissions::manage(),
@@ -177,7 +177,7 @@ final class StarterPlugin
     private function registerNavigation(): void
     {
         register_menu_item([
-            'label' => 'Starter',
+            'label' => 'Amazon',
             'label_key' => 'plugins.'.self::SLUG.'.nav.title',
             'route' => self::ROUTE.'settings',
             'permission' => Permissions::manage(),
@@ -228,7 +228,7 @@ final class StarterPlugin
 
     /**
      * Tools for the Inventoros MCP server: a laravel/mcp Tool class whose
-     * $name starts with the slug in snake case (starter_...). Core lists and
+     * $name starts with the slug in snake case (amazon_...). Core lists and
      * runs it only for users who hold the permission AND whose token allows
      * it; scope every query to $request->user()->organization_id.
      */
@@ -238,7 +238,7 @@ final class StarterPlugin
             return;
         }
 
-        // register_mcp_tool(self::SLUG, \Inventoros\Plugins\Starter\Mcp\SettingsTool::class, Permissions::manage());
+        // register_mcp_tool(self::SLUG, \Inventoros\Plugins\Amazon\Mcp\SettingsTool::class, Permissions::manage());
     }
 
     private function registerCommands(): void
@@ -268,7 +268,7 @@ final class StarterPlugin
     private function registerSchedule(): void
     {
         $define = static function (Schedule $schedule): void {
-            $schedule->command('starter:prune-activity')
+            $schedule->command('amazon:prune-activity')
                 ->dailyAt('04:10')
                 ->withoutOverlapping();
         };

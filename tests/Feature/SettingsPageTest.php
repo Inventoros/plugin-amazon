@@ -2,34 +2,34 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Tests\Feature;
+namespace Inventoros\Plugins\Amazon\Tests\Feature;
 
 use Illuminate\Support\Facades\Queue;
-use Inventoros\Plugins\Starter\Jobs\RecordActivity;
-use Inventoros\Plugins\Starter\Support\Permissions;
-use Inventoros\Plugins\Starter\Support\Settings;
-use Inventoros\Plugins\Starter\Tests\TestCase;
+use Inventoros\Plugins\Amazon\Jobs\RecordActivity;
+use Inventoros\Plugins\Amazon\Support\Permissions;
+use Inventoros\Plugins\Amazon\Support\Settings;
+use Inventoros\Plugins\Amazon\Tests\TestCase;
 
 final class SettingsPageTest extends TestCase
 {
     public function test_an_admin_sees_the_settings_page_with_defaults(): void
     {
         $this->actingAs($this->admin)
-            ->get('/p/starter/settings')
+            ->get('/p/amazon/settings')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Plugin::starter/Settings')
+                ->component('Plugin::amazon/Settings')
                 ->where('settings.greeting', Settings::DEFAULTS['greeting'])
                 ->where('settings.log_low_stock', false)
                 ->where('activity', [])
-                ->where('updateUrl', route('plg.starter.settings.update')));
+                ->where('updateUrl', route('plg.amazon.settings.update')));
     }
 
     public function test_a_member_without_the_permission_is_refused(): void
     {
-        $this->actingAs($this->member)->get('/p/starter/settings')->assertForbidden();
+        $this->actingAs($this->member)->get('/p/amazon/settings')->assertForbidden();
         $this->actingAs($this->member)
-            ->put('/p/starter/actions/settings', ['greeting' => 'Hi', 'log_low_stock' => true])
+            ->put('/p/amazon/actions/settings', ['greeting' => 'Hi', 'log_low_stock' => true])
             ->assertForbidden();
     }
 
@@ -37,11 +37,11 @@ final class SettingsPageTest extends TestCase
     {
         $this->grantToMembers(Permissions::manage());
 
-        $this->actingAs($this->member)->get('/p/starter/settings')->assertOk();
+        $this->actingAs($this->member)->get('/p/amazon/settings')->assertOk();
         $this->actingAs($this->member)
-            ->from('/p/starter/settings')
-            ->put('/p/starter/actions/settings', ['greeting' => 'Hi team', 'log_low_stock' => true])
-            ->assertRedirect('/p/starter/settings')
+            ->from('/p/amazon/settings')
+            ->put('/p/amazon/actions/settings', ['greeting' => 'Hi team', 'log_low_stock' => true])
+            ->assertRedirect('/p/amazon/settings')
             ->assertSessionHas('success');
 
         $this->assertSame('Hi team', Settings::for($this->organization->id)->get('greeting'));
@@ -49,8 +49,8 @@ final class SettingsPageTest extends TestCase
 
     public function test_guests_are_sent_to_sign_in(): void
     {
-        $this->get('/p/starter/settings')->assertRedirect(route('login'));
-        $this->put('/p/starter/actions/settings', [])->assertRedirect(route('login'));
+        $this->get('/p/amazon/settings')->assertRedirect(route('login'));
+        $this->put('/p/amazon/actions/settings', [])->assertRedirect(route('login'));
     }
 
     public function test_saving_validates_and_queues_an_activity_line(): void
@@ -58,13 +58,13 @@ final class SettingsPageTest extends TestCase
         Queue::fake();
 
         $this->actingAs($this->admin)
-            ->put('/p/starter/actions/settings', ['greeting' => str_repeat('x', 121), 'log_low_stock' => 'maybe'])
+            ->put('/p/amazon/actions/settings', ['greeting' => str_repeat('x', 121), 'log_low_stock' => 'maybe'])
             ->assertSessionHasErrors(['greeting', 'log_low_stock']);
 
         Queue::assertNothingPushed();
 
         $this->actingAs($this->admin)
-            ->put('/p/starter/actions/settings', ['greeting' => 'Welcome', 'log_low_stock' => true])
+            ->put('/p/amazon/actions/settings', ['greeting' => 'Welcome', 'log_low_stock' => true])
             ->assertSessionHasNoErrors();
 
         Queue::assertPushed(RecordActivity::class, fn (RecordActivity $job) => $job->organizationId === $this->organization->id
@@ -77,10 +77,10 @@ final class SettingsPageTest extends TestCase
         $otherAdmin = $this->makeUser($other, 'admin');
 
         $this->actingAs($this->admin)
-            ->put('/p/starter/actions/settings', ['greeting' => 'Acme only', 'log_low_stock' => true]);
+            ->put('/p/amazon/actions/settings', ['greeting' => 'Acme only', 'log_low_stock' => true]);
 
         $this->actingAs($otherAdmin)
-            ->get('/p/starter/settings')
+            ->get('/p/amazon/settings')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('settings.greeting', Settings::DEFAULTS['greeting'])
@@ -97,7 +97,7 @@ final class SettingsPageTest extends TestCase
         (new RecordActivity($other->id, 'note', 'Theirs'))->handle();
 
         $this->actingAs($this->admin)
-            ->get('/p/starter/settings')
+            ->get('/p/amazon/settings')
             ->assertInertia(fn ($page) => $page
                 ->has('activity', 1)
                 ->where('activity.0.message', 'Ours'));
@@ -109,18 +109,18 @@ final class SettingsPageTest extends TestCase
             $this->actingAs($user)->get(route('dashboard'))->viewData('page')['props']['pluginMenuItems']
         )->pluck('label')->all();
 
-        $this->assertContains('Starter', $labels($this->admin));
-        $this->assertNotContains('Starter', $labels($this->member));
+        $this->assertContains('Amazon', $labels($this->admin));
+        $this->assertNotContains('Amazon', $labels($this->member));
     }
 
     public function test_the_menu_item_carries_a_translation_key_under_the_plugin_namespace(): void
     {
         $item = collect(
             $this->actingAs($this->admin)->get(route('dashboard'))->viewData('page')['props']['pluginMenuItems']
-        )->firstWhere('label', 'Starter');
+        )->firstWhere('label', 'Amazon');
 
         $this->assertNotNull($item);
-        $this->assertSame('plugins.starter.nav.title', $item['label_key']);
-        $this->assertSame('plg.starter.settings', $item['route']);
+        $this->assertSame('plugins.amazon.nav.title', $item['label_key']);
+        $this->assertSame('plg.amazon.settings', $item['route']);
     }
 }

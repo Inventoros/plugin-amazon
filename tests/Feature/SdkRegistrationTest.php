@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Tests\Feature;
+namespace Inventoros\Plugins\Amazon\Tests\Feature;
 
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\Plugins\PluginPermissionRegistry;
 use App\Services\Plugins\PluginWebhookEventRegistry;
 use Illuminate\Support\Facades\Queue;
-use Inventoros\Plugins\Starter\StarterPlugin;
-use Inventoros\Plugins\Starter\Support\Permissions;
-use Inventoros\Plugins\Starter\Support\WebhookEvents;
-use Inventoros\Plugins\Starter\Tests\TestCase;
+use Inventoros\Plugins\Amazon\AmazonPlugin;
+use Inventoros\Plugins\Amazon\Support\Permissions;
+use Inventoros\Plugins\Amazon\Support\WebhookEvents;
+use Inventoros\Plugins\Amazon\Tests\TestCase;
 
 /**
  * What the plugin registers with the core SDK: permission names, outbound
@@ -25,7 +25,7 @@ final class SdkRegistrationTest extends TestCase
         $this->assertNotEmpty(Permissions::definitions());
 
         foreach (array_keys(Permissions::definitions()) as $name) {
-            $this->assertStringStartsWith(StarterPlugin::SLUG.'.', $name);
+            $this->assertStringStartsWith(AmazonPlugin::SLUG.'.', $name);
             $this->assertMatchesRegularExpression('/^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9_]*$/', $name, 'abilities use underscores, never hyphens');
             $this->assertMatchesRegularExpression(PluginPermissionRegistry::NAME_PATTERN, $name);
             $this->assertTrue(app(PluginPermissionRegistry::class)->has($name), "{$name} should be registered");
@@ -45,7 +45,7 @@ final class SdkRegistrationTest extends TestCase
         $this->assertNotEmpty(WebhookEvents::definitions());
 
         foreach (array_keys(WebhookEvents::definitions()) as $event) {
-            $this->assertStringStartsWith(StarterPlugin::SLUG.'.', $event);
+            $this->assertStringStartsWith(AmazonPlugin::SLUG.'.', $event);
             $this->assertTrue($registry->has($event), "{$event} should be registered");
         }
     }
@@ -59,7 +59,7 @@ final class SdkRegistrationTest extends TestCase
         $this->makeWebhook($this->makeOrganization('Globex')->id, [WebhookEvents::SETTINGS_UPDATED]);
 
         $this->actingAs($this->admin)
-            ->put('/p/starter/actions/settings', ['greeting' => 'Hooked', 'log_low_stock' => false])
+            ->put('/p/amazon/actions/settings', ['greeting' => 'Hooked', 'log_low_stock' => false])
             ->assertSessionHasNoErrors();
 
         $deliveries = WebhookDelivery::query()->where('event', WebhookEvents::SETTINGS_UPDATED)->get();
@@ -89,7 +89,7 @@ final class SdkRegistrationTest extends TestCase
     public function test_every_translation_key_the_plugin_registers_exists_in_the_english_messages(): void
     {
         $messages = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/ui/src/locales/en.json'), true);
-        $prefix = 'plugins.'.StarterPlugin::SLUG.'.';
+        $prefix = 'plugins.'.AmazonPlugin::SLUG.'.';
 
         $keys = collect($this->actingAs($this->admin)->get(route('dashboard'))->viewData('page')['props']['pluginMenuItems'])
             ->pluck('label_key')

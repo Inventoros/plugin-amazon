@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Tests\Feature;
+namespace Inventoros\Plugins\Amazon\Tests\Feature;
 
-use Inventoros\Plugins\Starter\Support\Permissions;
-use Inventoros\Plugins\Starter\Support\Settings;
-use Inventoros\Plugins\Starter\Tests\TestCase;
+use Inventoros\Plugins\Amazon\Support\Permissions;
+use Inventoros\Plugins\Amazon\Support\Settings;
+use Inventoros\Plugins\Amazon\Tests\TestCase;
 use Laravel\Sanctum\Sanctum;
 
 /**
@@ -16,7 +16,7 @@ use Laravel\Sanctum\Sanctum;
  */
 final class ApiTest extends TestCase
 {
-    private const URI = '/api/v1/plugins/starter/settings';
+    private const URI = '/api/v1/plugins/amazon/settings';
 
     public function test_an_admin_reads_the_settings_of_their_organization(): void
     {

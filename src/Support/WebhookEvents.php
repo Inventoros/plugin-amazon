@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Support;
+namespace Inventoros\Plugins\Amazon\Support;
 
 /**
  * The plugin's outbound webhook events.
@@ -15,7 +15,7 @@ namespace Inventoros\Plugins\Starter\Support;
  */
 final class WebhookEvents
 {
-    public const SETTINGS_UPDATED = 'starter.settings_updated';
+    public const SETTINGS_UPDATED = 'amazon.settings_updated';
 
     public static function available(): bool
     {
@@ -28,7 +28,7 @@ final class WebhookEvents
     public static function definitions(): array
     {
         return [
-            self::SETTINGS_UPDATED => 'When the Starter settings of the organization are saved',
+            self::SETTINGS_UPDATED => 'When the Amazon settings of the organization are saved',
         ];
     }
 

@@ -17,7 +17,7 @@ on:
         required: false
 
 env:
-  PLUGIN_SLUG: starter
+  PLUGIN_SLUG: amazon
   # Pin to the lowest release the plugin supports (plugin.json "requires")
   # once the core tags it; main until then.
   INVENTOROS_REF: ${{ github.event.inputs.inventoros_ref || 'main' }}
@@ -205,70 +205,3 @@ jobs:
           name: plugin-zip
           path: plugin/build/
 
-  # BEGIN template-only
-  # Proves bin/rename.php still produces a working plugin: rename a copy to a
-  # hyphenated slug, rebuild its bundle, run its suite inside Inventoros and
-  # install its ZIP. bin/rename.php deletes this job from the plugins it makes.
-  renamed-copy:
-    name: renamed copy (sample-stock)
-    runs-on: ubuntu-latest
-    env:
-      NEW_SLUG: sample-stock
-    steps:
-      - name: Check out Inventoros
-        uses: actions/checkout@v4
-        with:
-          repository: Inventoros/Inventoros
-          ref: ${{ env.INVENTOROS_REF }}
-          path: core
-
-      - name: Check out the template
-        uses: actions/checkout@v4
-        with:
-          path: copy
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, dom, filter, gd, json, libxml, openssl, pcre, phar, tokenizer, zip, bcmath
-          coverage: none
-
-      - name: Install Inventoros
-        working-directory: core
-        run: |
-          composer install --no-interaction --prefer-dist
-          cp .env.example .env
-          php artisan key:generate
-
-      - name: Rename the copy
-        working-directory: copy
-        run: |
-          php bin/rename.php --slug=$NEW_SLUG --name="Sample Stock" --class=SampleStock
-          if grep -rniI --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=docs --exclude=LICENSE --exclude=rename.php 'starter' .; then
-            echo "::error::the renamed copy still names the template"; exit 1
-          fi
-          if grep -q 'template-only' .github/workflows/ci.yml; then
-            echo "::error::the template-only CI job survived the rename"; exit 1
-          fi
-          (cd ui && npm ci && npm run build)
-          rm -rf .git ui/node_modules
-          mv "$GITHUB_WORKSPACE/copy" "$GITHUB_WORKSPACE/core/plugins/$NEW_SLUG"
-
-      - name: Run the renamed plugin's tests inside Inventoros
-        working-directory: core
-        run: vendor/bin/phpunit --colors=always -c plugins/$NEW_SLUG/phpunit.xml
-
-      - name: Package and install the renamed plugin from its ZIP
-        working-directory: core
-        run: |
-          touch database/database.sqlite
-          php artisan migrate --force
-          mv plugins/$NEW_SLUG "$RUNNER_TEMP/$NEW_SLUG"
-          zip=$(php "$RUNNER_TEMP/$NEW_SLUG/bin/package.php")
-          php "$RUNNER_TEMP/$NEW_SLUG/bin/verify-package.php" . "$zip" $NEW_SLUG
-  # END template-only

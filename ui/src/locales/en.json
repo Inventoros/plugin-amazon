@@ -1,16 +1,16 @@
 {
     "nav": {
-        "title": "Starter"
+        "title": "Amazon"
     },
     "permissions": {
         "manage": {
-            "label": "Manage Starter",
-            "description": "Can change the Starter plugin settings"
+            "label": "Manage Amazon",
+            "description": "Can change the Amazon plugin settings"
         }
     },
     "settings": {
-        "title": "Starter",
-        "description": "Settings of the Starter plugin for your organization.",
+        "title": "Amazon",
+        "description": "Settings of the Amazon plugin for your organization.",
         "greeting": "Greeting",
         "greetingHelp": "Shown at the top of this page.",
         "logLowStock": "Log low-stock alerts",

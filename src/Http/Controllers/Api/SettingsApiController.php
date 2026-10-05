@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Http\Controllers\Api;
+namespace Inventoros\Plugins\Amazon\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Inventoros\Plugins\Starter\Support\Settings;
+use Inventoros\Plugins\Amazon\Support\Settings;
 
 /**
- * GET /api/v1/plugins/starter/settings
+ * GET /api/v1/plugins/amazon/settings
  *
  * The route's api.permission middleware has already checked the user's role
  * AND the token's abilities; this only scopes to the caller's organization.

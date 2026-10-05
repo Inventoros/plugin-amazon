@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Http\Controllers;
+namespace Inventoros\Plugins\Amazon\Http\Controllers;
 
 use App\Models\User;
 use App\Services\PluginUIService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Inventoros\Plugins\Starter\Jobs\RecordActivity;
-use Inventoros\Plugins\Starter\Models\Activity;
-use Inventoros\Plugins\Starter\StarterPlugin;
-use Inventoros\Plugins\Starter\Support\Permissions;
-use Inventoros\Plugins\Starter\Support\Settings;
-use Inventoros\Plugins\Starter\Support\WebhookEvents;
+use Inventoros\Plugins\Amazon\Jobs\RecordActivity;
+use Inventoros\Plugins\Amazon\Models\Activity;
+use Inventoros\Plugins\Amazon\AmazonPlugin;
+use Inventoros\Plugins\Amazon\Support\Permissions;
+use Inventoros\Plugins\Amazon\Support\Settings;
+use Inventoros\Plugins\Amazon\Support\WebhookEvents;
 
 /**
  * Paid plugins: check the licence before every write and degrade to
@@ -24,14 +24,14 @@ use Inventoros\Plugins\Starter\Support\WebhookEvents;
  *
  *     // pageProps(): tell the page to render read-only with a renew notice.
  *     $licence = function_exists('plugin_licence')
- *         ? plugin_licence(StarterPlugin::SLUG, $organizationId)
+ *         ? plugin_licence(AmazonPlugin::SLUG, $organizationId)
  *         : null;
  *     $props['readOnly'] = $licence !== null && ! $licence->allowsWrites();
  *     $props['licence'] = $licence?->toArray();
  *
  *     // update(): refuse the write with a clear message, keep the data.
  *     if ($licence !== null && ! $licence->allowsWrites()) {
- *         return back()->with('error', __('starter::messages.licence_required'));
+ *         return back()->with('error', __('amazon::messages.licence_required'));
  *     }
  *
  * Queued jobs, commands and schedules pass the organization explicitly
@@ -64,7 +64,7 @@ final class SettingsController extends Controller
                     'created_at' => $line->created_at?->toIso8601String(),
                 ])
                 ->all(),
-            'updateUrl' => route(StarterPlugin::ROUTE.'settings.update'),
+            'updateUrl' => route(AmazonPlugin::ROUTE.'settings.update'),
         ];
     }
 
@@ -93,6 +93,6 @@ final class SettingsController extends Controller
             'log_low_stock' => (bool) $validated['log_low_stock'],
         ], $organizationId);
 
-        return back()->with('success', __('starter::messages.saved'));
+        return back()->with('success', __('amazon::messages.saved'));
     }
 }

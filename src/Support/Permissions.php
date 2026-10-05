@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Support;
+namespace Inventoros\Plugins\Amazon\Support;
 
 /**
  * The plugin's permissions.
  *
  * Plugin permissions are named "{slug}.{ability}", so they never collide with
  * a core permission (core names never contain a dot). The ability is
- * lowercase letters, digits and underscores ("starter.view_activity", never
- * "starter.view-activity"): core rejects anything else. Their labels can be
+ * lowercase letters, digits and underscores ("amazon.view_activity", never
+ * "amazon.view-activity"): core rejects anything else. Their labels can be
  * translated in ui/src/locales/{locale}.json under permissions.{ability}. When the running
  * Inventoros cannot register plugin permissions (no register_permission()),
  * each ability falls back to the closest core permission, so the plugin stays
@@ -18,7 +18,7 @@ namespace Inventoros\Plugins\Starter\Support;
  */
 final class Permissions
 {
-    public const MANAGE = 'starter.manage';
+    public const MANAGE = 'amazon.manage';
 
     /**
      * Core permission used for MANAGE when plugin permissions are unavailable.
@@ -36,7 +36,7 @@ final class Permissions
     public static function definitions(): array
     {
         return [
-            self::MANAGE => ['Manage Starter', 'Can change the Starter plugin settings'],
+            self::MANAGE => ['Manage Amazon', 'Can change the Amazon plugin settings'],
         ];
     }
 

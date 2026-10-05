@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Inventoros\Plugins\Starter\Tests\Feature;
+namespace Inventoros\Plugins\Amazon\Tests\Feature;
 
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
-use Inventoros\Plugins\Starter\StarterPlugin;
-use Inventoros\Plugins\Starter\Tests\TestCase;
+use Inventoros\Plugins\Amazon\AmazonPlugin;
+use Inventoros\Plugins\Amazon\Tests\TestCase;
 
 /**
  * Every route the plugin adds lives in its own namespace, which core never
@@ -29,8 +29,8 @@ final class RouteConventionTest extends TestCase
             $name = (string) $route->getName();
             $controller = (string) ($route->getAction('controller') ?? '');
 
-            if (str_starts_with($name, 'plg.'.StarterPlugin::SLUG.'.')
-                || str_starts_with($controller, 'Inventoros\\Plugins\\Starter\\')) {
+            if (str_starts_with($name, 'plg.'.AmazonPlugin::SLUG.'.')
+                || str_starts_with($controller, 'Inventoros\\Plugins\\Amazon\\')) {
                 $routes[$name] = $route;
             }
         }
@@ -48,15 +48,15 @@ final class RouteConventionTest extends TestCase
         );
 
         $this->assertSame([
-            'plg.starter.api.settings.show' => 'GET api/v1/plugins/starter/settings',
-            'plg.starter.settings' => 'GET p/starter/settings',
-            'plg.starter.settings.update' => 'PUT p/starter/actions/settings',
+            'plg.amazon.api.settings.show' => 'GET api/v1/plugins/amazon/settings',
+            'plg.amazon.settings' => 'GET p/amazon/settings',
+            'plg.amazon.settings.update' => 'PUT p/amazon/actions/settings',
         ], $uris);
     }
 
     public function test_every_plugin_route_is_named_and_placed_in_the_plugin_namespace(): void
     {
-        $slug = StarterPlugin::SLUG;
+        $slug = AmazonPlugin::SLUG;
         $namespaces = ["p/{$slug}/", "api/v1/plugins/{$slug}/", "webhooks/plugins/{$slug}/"];
 
         $this->assertNotEmpty($this->pluginRoutes());
@@ -74,8 +74,8 @@ final class RouteConventionTest extends TestCase
 
     public function test_nothing_is_left_at_the_old_unprefixed_uris(): void
     {
-        $this->actingAs($this->admin)->get('/'.StarterPlugin::SLUG.'/settings')->assertNotFound();
-        $this->assertFalse(Route::has(StarterPlugin::SLUG.'.settings'));
-        $this->assertFalse(Route::has(StarterPlugin::SLUG.'.settings.update'));
+        $this->actingAs($this->admin)->get('/'.AmazonPlugin::SLUG.'/settings')->assertNotFound();
+        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.settings'));
+        $this->assertFalse(Route::has(AmazonPlugin::SLUG.'.settings.update'));
     }
 }
