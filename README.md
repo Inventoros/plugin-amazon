@@ -95,6 +95,7 @@ Admins hold both. On Inventoros versions without plugin permissions they fall ba
 ## Compatibility
 
 - Inventoros 2.0.0 or newer with the plugin SDK of Inventoros#250, #251 and #254: plugin permissions, shared UI components and translations, the `stock_changed` domain hook, `register_webhook_event`, `register_mcp_tool`, the `plg.{slug}.*` route namespace and `OrderService::cancel(?User $actor)`. Permissions, webhook events and the MCP tool are feature-detected; `stock_changed` is required for stock pushes. The plugin never signs a user in: core services receive the connecting user as the actor.
+- On cores with organization memberships (Inventoros#257) members from other organizations are included as the user a connection acts as; older cores use the home organization only.
 - Routes: pages under `/p/amazon/`, writes under `/p/amazon/actions/`, API under `/api/v1/plugins/amazon/`, all named `plg.amazon.*`. No inbound webhook route.
 - Selling Partner API as described in [docs/setup.md, Assumptions to verify](docs/setup.md#assumptions-to-verify).
 - Tested against Inventoros `main` on SQLite, PostgreSQL and MySQL.
