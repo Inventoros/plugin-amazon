@@ -286,6 +286,78 @@ final class KitAvailabilityTest extends TestCase
         $this->assertSame(0, OutboxEntry::query()->count());
     }
 
+    /**
+     * Run the scheduled sync, then whatever it queued.
+     *
+     * @return array<string, int> SKU => quantity pushed
+     */
+    private function scheduledSync(): array
+    {
+        Queue::fake();
+        $this->amazon->patches = [];
+        $this->artisan('amazon:sync')->assertSuccessful();
+        (new PushInventory($this->account->id))->handle();
+
+        return array_column($this->amazon->patches, 'quantity', 'sku');
+    }
+
+    public function test_a_kit_turned_into_another_type_is_pushed_once_with_its_own_stock(): void
+    {
+        $this->assertSame(['BOLT-1' => 3], $this->scheduledSync());
+
+        $this->kit->forceFill(['type' => 'standard', 'stock' => 2])->saveQuietly();
+        $this->assertSame(['BOLT-1' => 2], $this->scheduledSync());
+        $this->assertSame([], $this->scheduledSync());
+
+        $this->kit->forceFill(['type' => 'kit'])->saveQuietly();
+        $this->assertSame(['BOLT-1' => 3], $this->scheduledSync(), 'a kit again');
+    }
+
+    public function test_the_variants_of_a_product_that_became_a_kit_are_pushed_once_as_zero(): void
+    {
+        $this->scheduledSync();
+
+        $this->tee->forceFill(['type' => 'kit'])->saveQuietly();
+        $this->assertEquals(['TEE-S' => 0, 'TEE-M' => 0], $this->scheduledSync());
+        $this->assertSame([], $this->scheduledSync());
+
+        $this->tee->forceFill(['type' => 'standard'])->saveQuietly();
+        $this->assertEquals(['TEE-S' => 5, 'TEE-M' => 4], $this->scheduledSync());
+        $this->assertSame([], $this->scheduledSync());
+    }
+
+    public function test_the_scheduled_sync_does_not_resend_a_former_kit_amazon_refused(): void
+    {
+        $this->scheduledSync();
+        $this->kit->forceFill(['type' => 'standard', 'stock' => 2])->saveQuietly();
+        $this->amazon->refuse['BOLT-1'] = ['90220: refused'];
+
+        $this->scheduledSync();
+        $this->scheduledSync();
+
+        $this->assertSame(1, DeadLetter::query()->count());
+        $this->assertSame([], $this->scheduledSync());
+    }
+
+    public function test_the_scheduled_sync_leaves_a_former_kit_amazon_fulfils_alone(): void
+    {
+        $this->scheduledSync();
+        $this->kit->forceFill(['type' => 'standard', 'stock' => 2])->saveQuietly();
+        $mapping = $this->mapping(Listings::ENTITY, 'BOLT-1');
+        $mapping->forceFill(['meta' => array_merge($mapping->meta, ['mfn' => false, 'afn' => true])])->save();
+
+        $this->artisan('amazon:sync')->assertSuccessful();
+
+        $this->assertSame(0, OutboxEntry::query()->count());
+    }
+
+    public function test_the_scheduled_sync_leaves_products_that_never_were_kits_alone(): void
+    {
+        dispatch(new RunSync($this->account->id, ['inventory'], 'manual', 'user'));
+
+        $this->assertSame([], $this->scheduledSync());
+    }
+
     public function test_an_order_for_the_kit_takes_its_components(): void
     {
         $this->assertSame('created', $this->importOrder(self::ORDER));
