@@ -11,6 +11,7 @@ use Inventoros\Plugins\Amazon\Kit\Models\Connection;
 use Inventoros\Plugins\Amazon\Kit\Models\SyncRun;
 use Inventoros\Plugins\Amazon\Kit\Outbox\Outbox;
 use Inventoros\Plugins\Amazon\Sync\InventoryPush;
+use Inventoros\Plugins\Amazon\Sync\KitStock;
 use Inventoros\Plugins\Amazon\Sync\ShipmentConfirmer;
 use Inventoros\Plugins\Amazon\Sync\SyncPolicy;
 
@@ -18,8 +19,10 @@ use Inventoros\Plugins\Amazon\Sync\SyncPolicy;
  * amazon:sync, every 15 minutes: for each connection that can sync, queue
  * an incremental order sync (orders updated since the cursor), a listings
  * read every 6 hours and an FBA read every hour (when FBA is read at all),
- * drain due quantity pushes, and sweep shipments of imported orders that
- * still need confirming. Only queues work; nothing calls Amazon here.
+ * queue mapped kits whose count changed without a hook (KitStock, when
+ * stock is pushed), drain due quantity pushes, and sweep shipments of
+ * imported orders that still need confirming. Only queues work; nothing
+ * calls Amazon here.
  */
 final class SyncCommand extends Command
 {
@@ -55,6 +58,10 @@ final class SyncCommand extends Command
             $resources[] = 'orders';
 
             RunSync::dispatch($connection->id, $resources, 'incremental', 'schedule');
+
+            if ($policy->pushesStock()) {
+                KitStock::queueChanged($connection);
+            }
 
             if ($outbox->hasDue($connection, InventoryPush::KIND)) {
                 PushInventory::dispatch($connection->id);

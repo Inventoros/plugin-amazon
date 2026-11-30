@@ -9,6 +9,7 @@ use App\Models\Inventory\StockAdjustment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inventoros\Plugins\Amazon\Kit\Models\Connection;
+use Inventoros\Plugins\Amazon\Kit\Models\Mapping;
 use Inventoros\Plugins\Amazon\Kit\Models\SyncRun;
 use Inventoros\Plugins\Amazon\Kit\Sync\SyncRecorder;
 use Inventoros\Plugins\Amazon\Models\FbaSnapshot;
@@ -31,7 +32,8 @@ use Inventoros\Plugins\Amazon\Support\Core;
  * attributed to the connection's user. The FBA warehouse is excluded from
  * the merchant-fulfilled quantity (StockScope), so FBA units are never
  * offered as merchant-fulfilled stock. Variants carry no location
- * breakdown in core, so variant listings are displayed only.
+ * breakdown in core, and kits sold from components keep no stock of their
+ * own (KitStock), so those listings are displayed only.
  */
 final class FbaInventory
 {
@@ -120,13 +122,15 @@ final class FbaInventory
         }
 
         if ($mapping->internal_type !== 'product') {
-            if ($mapping->meta('fba_variant_noted') !== true) {
-                $this->recorder->log($connection, $run, 'info', "FBA stock of {$snapshot->seller_sku} is shown only: it is mapped to a variant, and core keeps variant stock without warehouses.", [
-                    'entity' => $mapping->entity, 'external_id' => $snapshot->seller_sku, 'internal_id' => $mapping->internal_id, 'action' => 'fba_display_only',
-                ]);
-                $mapping->meta = array_merge($mapping->meta ?? [], ['fba_variant_noted' => true]);
-                $mapping->save();
-            }
+            $this->noteDisplayOnly($connection, $mapping, $snapshot, $run, 'fba_variant_noted', 'a variant, and core keeps variant stock without warehouses');
+
+            return 'skipped';
+        }
+
+        $mapped = Core::products($connection->organization_id)->find($mapping->internal_id);
+
+        if ($mapped instanceof Product && KitStock::isKit($mapped)) {
+            $this->noteDisplayOnly($connection, $mapping, $snapshot, $run, 'fba_kit_noted', 'a kit, which keeps no stock of its own');
 
             return 'skipped';
         }
@@ -171,6 +175,22 @@ final class FbaInventory
         }
 
         return $outcome;
+    }
+
+    /**
+     * Say once, in the history, why a listing's FBA stock is not reconciled.
+     */
+    private function noteDisplayOnly(Connection $connection, Mapping $mapping, FbaSnapshot $snapshot, ?SyncRun $run, string $flag, string $why): void
+    {
+        if ($mapping->meta($flag) === true) {
+            return;
+        }
+
+        $this->recorder->log($connection, $run, 'info', "FBA stock of {$snapshot->seller_sku} is shown only: it is mapped to {$why}.", [
+            'entity' => $mapping->entity, 'external_id' => $snapshot->seller_sku, 'internal_id' => $mapping->internal_id, 'action' => 'fba_display_only',
+        ]);
+        $mapping->meta = array_merge($mapping->meta ?? [], [$flag => true]);
+        $mapping->save();
     }
 
     /**
