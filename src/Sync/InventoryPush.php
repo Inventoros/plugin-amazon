@@ -125,12 +125,13 @@ final class InventoryPush
                 continue;
             }
 
+            $sent = KitStock::remembered($connection, $type, $id, $quantity);
             $client ??= $this->clients->make($connection);
             $result = $client->setQuantity((string) $mapping->sku, (string) ($mapping->meta('product_type') ?? self::FALLBACK_PRODUCT_TYPE), $quantity);
 
             if ($result['status'] !== 'ACCEPTED') {
                 // Sent, though refused: the scheduled sync does not send it again (KitStock).
-                $mapping->meta = array_merge($mapping->meta ?? [], ['sent_quantity' => $quantity]);
+                $mapping->meta = array_merge($mapping->meta ?? [], ['sent_quantity' => $sent]);
                 $mapping->save();
 
                 $this->failed($connection, $run, $mapping, $entry->subject, $result['issues'] === [] ? "status {$result['status']}" : implode('; ', $result['issues']));
@@ -145,7 +146,7 @@ final class InventoryPush
                 'submission_id' => $result['submission_id'],
             ]);
 
-            $mapping->meta = array_merge($mapping->meta ?? [], ['amazon_quantity' => $quantity, 'pushed_quantity' => $quantity, 'sent_quantity' => $quantity]);
+            $mapping->meta = array_merge($mapping->meta ?? [], ['amazon_quantity' => $quantity, 'pushed_quantity' => $quantity, 'sent_quantity' => $sent]);
             $mapping->synced_at = now();
             $mapping->save();
 
