@@ -37,6 +37,17 @@ When **Send Inventoros stock to Amazon** is on, Inventoros owns the merchant-ful
 - Listings without a merchant-fulfilled offer are **never** patched: setting a `DEFAULT` quantity there would create a second, merchant-fulfilled offer.
 - Amazon answers `ACCEPTED` (applied a little later) or `INVALID` with issues. An invalid listing is logged and waits in the failed list on its own; the rest of the push goes through.
 
+### Kits
+
+Inventoros 2.7 and newer sells a kit by taking its components and never moves the kit's own stock. On those cores:
+
+- **Quantity**: how many whole kits the components can make, counting each component's on-hand stock less reservations, then less **Units to hold back**. A component counts only what is free in the chosen warehouses, and never what is in the FBA warehouse. A kit core cannot sell (no components, a fractional quantity, a component that is tracked, deleted, sold by variant or itself a kit or assembly) and a variant of a kit are sent as 0.
+- **When**: a change of a component's stock or reservations queues every mapped kit that uses it, and so does a change of a kit's component list. `amazon:sync` also queues a mapped kit whose count differs from the last one sent, for changes no hook reports (a component was deleted, for example). An unchanged kit is not sent again: that would use up the `patchListingsItem` rate and undo a sale Amazon has counted and Inventoros has not imported yet.
+- **Orders**: an order for a kit takes its components through core's `OrderService`; one that cannot be filled waits in the failed list with the short component named.
+- Kits that share a component each show the full count that component allows, so Amazon can sell more of them together than it covers until the next push.
+
+Older cores sell a kit from its own stock, and the plugin treats it like any other product.
+
 Amazon's own sales of merchant-fulfilled units reach Inventoros as imported orders, which take the stock, which is then pushed back. There is no pull of Amazon's merchant quantity into Inventoros.
 
 ## FBA
@@ -54,7 +65,8 @@ Rules that keep FBA and merchant stock apart in the reconcile mode:
 - The FBA warehouse can never be a stock warehouse or the warehouse for imported orders (the settings refuse it), and it never counts towards the merchant-fulfilled quantity.
 - A reconcile changes nothing Amazon sees, so it queues no push.
 - Core takes an order's units from a product's bins by warehouse priority, whatever warehouse the order names. When an imported merchant-fulfilled order takes units from the FBA warehouse anyway, the plugin moves the same number back into it from the product's other bins (a bin move: the product's total is unchanged).
-- Variants carry no warehouse breakdown in core, so variant FBA listings are shown only.
+- Variants carry no warehouse breakdown in core, so variant FBA listings are shown only. So are FBA listings mapped to a [kit](#kits): a kit keeps no stock of its own.
+- The move back above does not cover the components of a kit on an order. Give the FBA warehouse the lowest priority, or set the warehouse for imported orders, so components come from your own bins.
 - FBA orders (fulfillment channel `AFN`) are never imported: Amazon's own FBA numbers already include them.
 
 ## Orders
@@ -93,7 +105,7 @@ When a shipment of an imported order leaves Inventoros (marked shipped, in trans
 
 ## Schedule
 
-`amazon:sync` runs every 15 minutes and only queues work: incremental orders, listings every 6 hours, FBA every hour (when read), due quantity pushes, and the shipment sweep. `amazon:prune` runs daily and deletes sync history older than 30 days and resolved failed items; open failed items, mappings, cursors, snapshots and confirmations are kept.
+`amazon:sync` runs every 15 minutes and only queues work: incremental orders, listings every 6 hours, FBA every hour (when read), mapped kits whose count changed, due quantity pushes, and the shipment sweep. `amazon:prune` runs daily and deletes sync history older than 30 days and resolved failed items; open failed items, mappings, cursors, snapshots and confirmations are kept.
 
 ## Rate limits, retries and failures
 

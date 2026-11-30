@@ -105,7 +105,8 @@ Admins hold both. On Inventoros versions without plugin permissions they fall ba
   - Core has no stock reservations (SDK gap G4): an Amazon order takes stock when it is imported (Unshipped), not when it is placed (Pending). Keep a hold-back buffer if you sell the same stock elsewhere.
   - One Inventoros product or variant maps to one merchant-fulfilled seller SKU (and one FBA SKU) per account.
   - SP-API notifications (Amazon SQS) are not consumed; orders are polled every 15 minutes.
-  - Amazon's merchant quantity is never pulled into Inventoros; Inventoros owns it. FBA reconciliation applies to products, not variants.
+  - Amazon's merchant quantity is never pulled into Inventoros; Inventoros owns it. FBA reconciliation applies to products, not variants or kits.
+  - Kits (Inventoros 2.7+) that share a component each show the full count it allows (see [sync.md](docs/sync.md#kits)). The Mappings page still shows a kit's own stock. In the FBA reconcile mode, units of a kit's components drawn from the FBA warehouse are not moved back.
   - Order edits after import (item changes, partial cancellations) are not re-applied; only full cancellation is.
 
 ## Develop and test

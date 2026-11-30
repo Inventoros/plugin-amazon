@@ -7,6 +7,7 @@ namespace Inventoros\Plugins\Amazon\Sync;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductVariant;
 use App\Services\ProductLocationStockService;
+use App\Services\StockReservationService;
 use App\Services\WarehouseStockLevelService;
 use Illuminate\Support\Facades\DB;
 use Inventoros\Plugins\Amazon\Kit\Exceptions\PermanentError;
@@ -24,6 +25,8 @@ use Inventoros\Plugins\Amazon\Support\Core;
  *                                 reconciled into one)
  *   product, chosen warehouses    the product's bins in those warehouses
  *   product without any bins      its total stock, whatever is chosen
+ *   kit (core 2.7+)               how many its components' free stock in
+ *                                 that scope can make (KitStock)
  *
  * The connection's stock buffer is then held back, and negative stock is
  * reported as 0. FBA stock is NEVER part of the MFN quantity: Amazon ships
@@ -47,12 +50,24 @@ final class StockScope
         if ($internalType === 'variant') {
             $variant = Core::variants($connection->organization_id)->find($internalId);
 
-            return $variant instanceof ProductVariant ? max(0, (int) $variant->stock - $policy->stockBuffer()) : null;
+            if (! $variant instanceof ProductVariant) {
+                return null;
+            }
+
+            return KitStock::isKit($variant) ? 0 : max(0, (int) $variant->stock - $policy->stockBuffer());
         }
 
         $product = Core::products($connection->organization_id)->find($internalId);
 
-        return $product instanceof Product ? max(0, $this->productQuantity($connection, $product) - $policy->stockBuffer()) : null;
+        if (! $product instanceof Product) {
+            return null;
+        }
+
+        $quantity = KitStock::isKit($product)
+            ? KitStock::available($product, fn (Product $component) => $this->freeQuantity($connection, $component))
+            : $this->productQuantity($connection, $product);
+
+        return max(0, $quantity - $policy->stockBuffer());
     }
 
     /**
@@ -78,6 +93,29 @@ final class StockScope
         }
 
         return $total;
+    }
+
+    /**
+     * A kit component's MFN stock less what is reserved of it. FBA units
+     * cannot cover a reservation made outside the FBA warehouse.
+     */
+    private function freeQuantity(Connection $connection, Product $component): int
+    {
+        $policy = SyncPolicy::for($connection);
+        $reservations = app(StockReservationService::class);
+        $held = $reservations->reservedByLocation((int) $component->id);
+        $heldIn = fn (array $locationIds): int => array_sum(array_intersect_key($held, array_flip($locationIds)));
+
+        $free = (int) $component->stock - $this->fbaQuantity($connection, $component)
+            - ($reservations->reservedTotal((int) $component->id, null) - $heldIn($this->locationsOutsideScope($connection)));
+
+        if ($policy->allStock()) {
+            return $free;
+        }
+
+        $chosen = Core::locations($connection->organization_id)->whereIn('warehouse_id', $policy->stockWarehouses())->pluck('id')->all();
+
+        return min($free, $this->productQuantity($connection, $component) - $heldIn($chosen));
     }
 
     /**

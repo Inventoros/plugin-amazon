@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inventoros\Plugins\Amazon;
 
+use App\Models\Inventory\ProductComponent;
 use App\Models\Shipping\Shipment;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Scheduling\Schedule;
@@ -178,12 +179,15 @@ final class AmazonPlugin
      * to the Shipment model's updated event, which fires from every surface
      * (web, REST, MCP, carrier tracking, EasyPost webhooks), and the
      * scheduled sweep catches anything missed (SDK gap, see the README).
+     *
+     * Kits: core fires no hook when a kit's component list changes either.
      */
     private function registerHooks(): void
     {
         add_action('stock_changed', [Listeners::class, 'stockChanged']);
 
         Event::listen('eloquent.updated: '.Shipment::class, [Listeners::class, 'shipmentUpdated']);
+        Event::listen(['eloquent.saved: '.ProductComponent::class, 'eloquent.deleted: '.ProductComponent::class], [Listeners::class, 'componentChanged']);
 
         add_action(Kit::HOOK_PREFIX.'connection_verified', static function (Connection $connection, ?int $userId = null): void {
             // Read listings for the mapping review (and FBA for display);

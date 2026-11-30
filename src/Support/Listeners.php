@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Inventoros\Plugins\Amazon\Support;
 
 use App\Models\Inventory\Product;
+use App\Models\Inventory\ProductComponent;
 use App\Models\Inventory\ProductVariant;
 use App\Models\Shipping\Shipment;
 use Illuminate\Support\Collection;
@@ -15,6 +16,7 @@ use Inventoros\Plugins\Amazon\Kit\Models\Connection;
 use Inventoros\Plugins\Amazon\Kit\Models\Mapping;
 use Inventoros\Plugins\Amazon\Kit\Outbox\Outbox;
 use Inventoros\Plugins\Amazon\Sync\InventoryPush;
+use Inventoros\Plugins\Amazon\Sync\KitStock;
 use Inventoros\Plugins\Amazon\Sync\Listings;
 use Inventoros\Plugins\Amazon\Sync\ShipmentConfirmer;
 use Inventoros\Plugins\Amazon\Sync\StockScope;
@@ -35,9 +37,11 @@ final class Listeners
     /**
      * stock_changed($product, $variant, $change): queue a quantity push for
      * every connection that pushes stock and maps this item to a
-     * merchant-fulfilled listing. A change confined to the FBA warehouse
-     * (an FBA reconcile) does not touch the merchant-fulfilled quantity, so
-     * it queues nothing.
+     * merchant-fulfilled listing, and for every mapped kit that has this
+     * product as a component (how many kits can be made may have changed;
+     * see KitStock). A change confined to the FBA warehouse (an FBA
+     * reconcile) does not touch the merchant-fulfilled quantity, so it
+     * queues nothing.
      *
      * @param  array<string, mixed>  $change
      */
@@ -48,22 +52,49 @@ final class Listeners
         }
 
         self::guard(function () use ($product, $variant, $change) {
-            [$type, $id] = $variant instanceof ProductVariant ? ['variant', (int) $variant->id] : ['product', (int) $product->id];
+            $connections = self::connected((int) $product->organization_id);
 
-            foreach (self::connected((int) $product->organization_id) as $connection) {
-                $policy = SyncPolicy::for($connection);
-
-                if (! $policy->pushesStock() || ! self::isMapped($connection, $type, $id)) {
-                    continue;
-                }
-
-                if ($type === 'product' && self::onlyOutsideScope($connection, is_array($change) ? $change : [])) {
-                    continue;
-                }
-
-                app(Outbox::class)->put($connection, InventoryPush::KIND, InventoryPush::subject($type, $id), [], $policy->pushDelay());
-                PushInventory::dispatch($connection->id)->delay(now()->addSeconds($policy->pushDelay()));
+            if ($connections->isEmpty()) {
+                return;
             }
+
+            if ($variant instanceof ProductVariant) {
+                self::queue($connections, [['variant', (int) $variant->id]]);
+
+                return;
+            }
+
+            $subjects = [['product', (int) $product->id]];
+
+            foreach (KitStock::kitsUsing((int) $product->organization_id, (int) $product->id) as $kitId) {
+                $subjects[] = ['product', $kitId];
+            }
+
+            $change = is_array($change) ? $change : [];
+
+            self::queue($connections->reject(fn (Connection $connection) => self::onlyOutsideScope($connection, $change)), $subjects);
+        });
+    }
+
+    /**
+     * eloquent.saved / eloquent.deleted on a core ProductComponent: queue
+     * the kit whose component list changed, after the surrounding
+     * transaction commits (core fires no hook for it).
+     */
+    public static function componentChanged(mixed $component): void
+    {
+        if (! $component instanceof ProductComponent || ! KitStock::supported()) {
+            return;
+        }
+
+        DB::afterCommit(static function () use ($component): void {
+            self::guard(function () use ($component) {
+                $kit = Product::withoutGlobalScopes()->find($component->parent_product_id);
+
+                if ($kit instanceof Product && KitStock::isKit($kit)) {
+                    self::queue(self::connected((int) $kit->organization_id), [['product', (int) $kit->id]]);
+                }
+            });
         });
     }
 
@@ -96,6 +127,38 @@ final class Listeners
     public static function flush(): void
     {
         self::$connections = [];
+    }
+
+    /**
+     * Queue a quantity push of the items each connection maps.
+     *
+     * @param  Collection<int, Connection>  $connections
+     * @param  array<int, array{0: string, 1: int}>  $subjects  [internal type, internal id]
+     */
+    private static function queue(Collection $connections, array $subjects): void
+    {
+        foreach ($connections as $connection) {
+            $policy = SyncPolicy::for($connection);
+
+            if (! $policy->pushesStock()) {
+                continue;
+            }
+
+            $queued = false;
+
+            foreach ($subjects as [$type, $id]) {
+                if (! self::isMapped($connection, $type, $id)) {
+                    continue;
+                }
+
+                app(Outbox::class)->put($connection, InventoryPush::KIND, InventoryPush::subject($type, $id), [], $policy->pushDelay());
+                $queued = true;
+            }
+
+            if ($queued) {
+                PushInventory::dispatch($connection->id)->delay(now()->addSeconds($policy->pushDelay()));
+            }
+        }
     }
 
     /**
