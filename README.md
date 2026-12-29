@@ -102,7 +102,7 @@ Admins hold both. On Inventoros versions without plugin permissions they fall ba
 - Known limitations and SDK gaps:
   - Core has no hook for "shipment marked shipped" (only `shipment_created` and `shipment_delivered`): the plugin listens to the core `Shipment` model's update event and sweeps on schedule. A `shipment_shipped` domain hook would replace both.
   - Core draws an order's units from bins by warehouse priority, not from the order's warehouse; in the FBA reconcile mode the plugin moves any units drawn from the FBA warehouse back (see [sync.md](docs/sync.md#fba)).
-  - Core has no stock reservations (SDK gap G4): an Amazon order takes stock when it is imported (Unshipped), not when it is placed (Pending). Keep a hold-back buffer if you sell the same stock elsewhere.
+  - Core has no stock reservations: an Amazon order takes stock when it is imported (Unshipped), not when it is placed (Pending). Keep a hold-back buffer if you sell the same stock elsewhere.
   - One Inventoros product or variant maps to one merchant-fulfilled seller SKU (and one FBA SKU) per account.
   - SP-API notifications (Amazon SQS) are not consumed; orders are polled every 15 minutes.
   - Amazon's merchant quantity is never pulled into Inventoros; Inventoros owns it. FBA reconciliation applies to products, not variants or kits.
